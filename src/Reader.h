@@ -1,12 +1,10 @@
 #pragma once
 
 #include <Arduino.h>
-#include <MFRC522Debug.h>
-#include <MFRC522DriverI2C.h>
-#include <MFRC522v2.h>
+#include <PN532.h>
+#include <PN532_I2C.h>
 #include <Wire.h>
 
-#include "Config.h"
 #include "Event.h"
 #include "GeneMachineTag.h"
 #include "MuxController.h"
@@ -27,8 +25,8 @@ struct MuxGuard {
 class Reader {
 public:
   Reader(const char *name, uint8_t channel)
-      : name_(name), channel_(channel), driver_(config::WS1850S_I2C_ADDR, Wire),
-        reader_(driver_) {};
+      : name_(name), channel_(channel), interface_(Wire),
+        reader_(interface_) {};
 
   void init();
   void update();
@@ -44,8 +42,8 @@ public:
 private:
   const char *name_;
   uint8_t channel_;
-  MFRC522DriverI2C driver_;
-  MFRC522 reader_;
+  PN532_I2C interface_;
+  PN532 reader_;
   bool reader_ok_ = false;
 
   EventCallback callback_ = nullptr;
@@ -59,7 +57,7 @@ private:
   uint32_t first_seen_time_ = 0;
 
   uint8_t consecutive_fails_ = 0;
-  uint8_t last_UID_[10]{};
+  uint8_t last_UID_[7]{};
   uint8_t last_UID_length_ = 0;
 
   void clearTagData();
