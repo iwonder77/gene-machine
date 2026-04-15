@@ -27,18 +27,15 @@
 
 #include "src/Config.h"
 #include "src/Reader.h"
-#include "src/SequenceManager.h"
-#include "src/EthernetController.h"
-#include "src/LEDController.h"
+#include "src/Event.h"
 
-Reader readers[] = { { "ch_0", 0 }, { "ch_1", 1 }, { "ch_2", 2 }, { "ch_3", 3 } };
-EthernetController ethernet;
-LEDController leds;
-SequenceManager sequencer(ethernet, leds);
+Reader reader = { "ch_0", 0 };
 uint32_t last_poll_time = 0;
 
 void onEvent(const Event& event) {
-  sequencer.handleEvent(event);
+  // sequencer.handleEvent(event);
+  Serial.print("Tag ");
+  event.type == EventType::PieceRemoved ? Serial.println("Removed!") : Serial.println("Placed!");
 }
 
 void setup() {
@@ -50,28 +47,16 @@ void setup() {
   Wire.setClock(400000);  // RFID2 supports 400 kHz fast mode; reduces read latency
   delay(100);
 
-  for (int i = 0; i < config::NUM_READERS; i++) {
-    readers[i].init();
-    readers[i].setCallback(onEvent);
-  }
-  ethernet.init();
-  leds.init();
+  reader.init();
+  reader.setCallback(onEvent);
 
   Serial.println("=== RFID Scanner Ready ===");
-  Serial.print("I2C SDA: GPIO");
-  Serial.println(config::I2C_SDA);
-  Serial.print("I2C SCL: GPIO");
-  Serial.println(config::I2C_SCL);
 }
 
 void loop() {
   uint32_t now = millis();
   if (now - last_poll_time >= config::POLL_INTERVAL_MS) {
-    for (int i = 0; i < config::NUM_READERS; i++) {
-      readers[i].update();
-    }
+    reader.update();
     last_poll_time = now;
   }
-  ethernet.updateLinkStatus();
-  leds.update();
 }
