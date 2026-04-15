@@ -29,18 +29,22 @@
 #include "src/Reader.h"
 #include "src/Event.h"
 
+#define LED_PIN 17
+
 Reader reader = { "ch_0", 0 };
 uint32_t last_poll_time = 0;
 
 void onEvent(const Event& event) {
   // sequencer.handleEvent(event);
-  Serial.print("Tag ");
-  event.type == EventType::PieceRemoved ? Serial.println("Removed!") : Serial.println("Placed!");
+  event.type == EventType::PieceRemoved ? digitalWrite(LED_PIN, LOW) : digitalWrite(LED_PIN, HIGH);
 }
 
 void setup() {
   Serial.begin(115200);
   while (!Serial && millis() < 3000) { delay(10); }  // wait for USB CDC Serial on ESP32-S3
+
+  pinMode(LED_PIN, OUTPUT);
+  digitalWrite(LED_PIN, LOW);
 
   // Wire.begin(config::I2C_SDA, config::I2C_SCL);
   Wire.begin();
