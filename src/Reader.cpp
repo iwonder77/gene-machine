@@ -13,18 +13,21 @@ void Reader::init() {
   Serial.print(channel_);
   Serial.print(": ");
 
-  Wire.beginTransmission(config::WS1850S_I2C_ADDR);
-  if (Wire.endTransmission() != 0) {
-    Serial.println("FAILED - I2C Communication ERROR");
+  reader_.begin(); // NOTE: this is ~500ms blocking, acceptable at startup
+  uint32_t version = reader_.getFirmwareVersion();
+  if (version == 0) {
+    Serial.println("FAILED - PN532 not responding");
     reader_ok_ = false;
     return;
   }
 
-  Serial.println(" SUCCESS");
+  Serial.print(" SUCCESS, Firmware Version: ");
+  Serial.println((version >> 16) & 0xFF, HEX);
   reader_ok_ = true;
 
-  // initialize hardware instance
-  reader_.PCD_Init();
+  // configure PN532 after raw I2C probe
+  reader_.SAMConfig();                       // mandatory!!
+  reader_.setPassiveActivationRetries(0x00); // makes reads non-blocking
 }
 
 void Reader::update() {
@@ -37,22 +40,26 @@ void Reader::update() {
   // update() returns (MuxGuard destructor).
   MuxGuard guard(channel_);
 
+  uint8_t uid[7] = {0};
+  uint8_t uidLength = 0;
+  bool found = reader_.readPassiveTargetID(
+      PN532_MIFARE_ISO14443A, uid, &uidLength, config::PN532_READ_TIMEOUT_MS);
+
   uint32_t now = millis();
   bool tag_detected = false; // flips to false on every update() call, only set
                              // to true when detected with MFRC522 methods below
 
   // --- TAG DETECTION ---
-  if (reader_.PICC_IsNewCardPresent() && reader_.PICC_ReadCardSerial()) {
+  if (found) {
     tag_detected = true;
 
     // check if this is the same tag or a different one
-    bool is_same_tag = (last_UID_length_ == reader_.uid.size) &&
-                       compareUID(last_UID_, last_UID_length_,
-                                  reader_.uid.uidByte, reader_.uid.size);
+    bool is_same_tag = (last_UID_length_ == uidLength) &&
+                       compareUID(last_UID_, last_UID_length_, uid, uidLength);
 
     // update UID
-    memcpy(last_UID_, reader_.uid.uidByte, reader_.uid.size);
-    last_UID_length_ = reader_.uid.size;
+    memcpy(last_UID_, uid, uidLength);
+    last_UID_length_ = uidLength;
 
     // update timing and error
     last_seen_time_ = now;
@@ -215,11 +222,9 @@ void Reader::readTagData() {
   Serial.print(name_);
   Serial.println(": Reading tag data...");
 
-  byte buffer[18];
-  byte bufferSize = sizeof(buffer);
+  byte buffer[4];
 
-  if (reader_.MIFARE_Read(config::TAG_START_PAGE, buffer, &bufferSize) !=
-      MFRC522::StatusCode::STATUS_OK) {
+  if (reader_.mifareultralight_ReadPage(config::TAG_START_PAGE, buffer) != 1) {
     Serial.print(name_);
     Serial.println(": Failed to read card data");
     // Don't clear tag data - we know tag is present, just couldn't read it
@@ -231,12 +236,6 @@ void Reader::readTagData() {
     Serial.print(name_);
     Serial.println(": data read but incorrect");
   }
-
-  /*****************
-   * DON'T HALT - let tag remain active for continuous detection
-   * reader.PICC_HaltA();
-   ******************/
-  reader_.PCD_StopCrypto1();
 }
 
 // ========== UTILITY FUNCTIONS ==========
