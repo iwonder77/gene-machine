@@ -4,8 +4,8 @@
 
 namespace config {
 // ----- PIN DEFINITIONS -----
-constexpr uint8_t I2C_SDA = 16;
-constexpr uint8_t I2C_SCL = 17;
+// constexpr uint8_t I2C_SDA = 16;
+// constexpr uint8_t I2C_SCL = 17;
 
 // ----- CONSTANTS -----
 constexpr uint8_t CHANNEL_SWITCH_SETTLE_MS = 1;

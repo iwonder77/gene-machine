@@ -45,7 +45,8 @@ void setup() {
   Serial.begin(115200);
   while (!Serial && millis() < 3000) { delay(10); }  // wait for USB CDC Serial on ESP32-S3
 
-  Wire.begin(config::I2C_SDA, config::I2C_SCL);
+  // Wire.begin(config::I2C_SDA, config::I2C_SCL);
+  Wire.begin();
   Wire.setClock(400000);  // RFID2 supports 400 kHz fast mode; reduces read latency
   delay(100);
 
