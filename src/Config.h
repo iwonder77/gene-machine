@@ -10,7 +10,8 @@ namespace config {
 // ----- CONSTANTS -----
 constexpr uint8_t CHANNEL_SWITCH_SETTLE_MS = 1;
 
-// ----- RFID2 READER -----
+// ----- RFID READER -----
+constexpr uint16_t PN532_READ_TIMEOUT_MS = 50;
 constexpr uint16_t POLL_INTERVAL_MS =
     50; // how often to poll all readers for tags (ms)
 constexpr uint32_t TAG_DEBOUNCE_TIME = 150; // debounce time for tag detection
@@ -23,7 +24,6 @@ constexpr uint8_t NUM_READERS = 4;
 
 // ----- I2C ADDRESSES -----
 constexpr uint8_t MUX_ADDR = 0x70;
-constexpr uint8_t WS1850S_I2C_ADDR = 0x28;
 
 // ----- W5500 ETHERNET MODULE PINS -----
 // ESP32-S3-ETH onboard W5500 SPI mapping
